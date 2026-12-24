@@ -644,9 +644,10 @@ public final class TilePau extends AENetworkInvTile
     @Nullable
     @Override
     public <T> T getCapability(@Nonnull final Capability<T> capability, @Nullable final EnumFacing facing) {
-        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && facing != null
-                && this.sides.get(RelativeSide.of(this.front, facing)).allowsInput()) {
-            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.insertOnly);
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && facing != null) {
+            return this.sides.get(RelativeSide.of(this.front, facing)).allowsInput()
+                    ? CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.insertOnly)
+                    : null;
         }
         return super.getCapability(capability, facing);
     }
