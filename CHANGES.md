@@ -10,6 +10,12 @@ All notable Lazy AE2 Unofficial Deconstructed changes are grouped by the version
   over.
 - Back up the world before installing or updating the mod.
 
+## Unreleased
+
+- **Nothing pulls items out of an ME Level Maintainer any more.** Its five rows only name what to keep, but a hopper, a
+  pipe or a storage bus beside it could take the named item out as a real one, and a pipe putting items in lost
+  them. The machine no longer shows an inventory to the blocks around it.
+
 ## 1.0.4 - 2026-11-19
 
 - **The Fluix Aggregator no longer stops for good with one ingredient missing.** An interface or a pipe puts each

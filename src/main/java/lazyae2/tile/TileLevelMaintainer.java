@@ -25,8 +25,10 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
+import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.IItemHandlerModifiable;
 
@@ -206,6 +208,22 @@ public final class TileLevelMaintainer extends AENetworkInvTile
     @Override
     public IItemHandler getInternalInventory() {
         return this.requests;
+    }
+
+    /**
+     * The rows are ghosts: whatever took one out would get an item nobody put in, and whatever put one in would
+     * lose it. So the machine has no inventory for anything outside, on any face or on none.
+     */
+    @Override
+    public boolean hasCapability(@Nonnull final Capability<?> capability, @Nullable final EnumFacing facing) {
+        return capability != CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && super.hasCapability(capability, facing);
+    }
+
+    @Nullable
+    @Override
+    public <T> T getCapability(@Nonnull final Capability<T> capability, @Nullable final EnumFacing facing) {
+        return capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY ? null
+                : super.getCapability(capability, facing);
     }
 
     @Override
