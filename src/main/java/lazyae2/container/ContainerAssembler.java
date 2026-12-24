@@ -31,6 +31,7 @@ import lazyae2.network.PacketAssemblerPatterns;
 import lazyae2.network.PacketAssemblerWork;
 import lazyae2.tile.TileAssemblerController;
 import lazyae2.tile.TileAssemblerPatterns;
+import appeng.api.config.SecurityPermissions;
 import appeng.client.me.SlotDisconnected;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
@@ -63,6 +64,8 @@ public final class ContainerAssembler extends AEBaseContainer {
     private static final int MODULES_PER_PACKET = 8;
     /** A shift-click naming no module: the position it stands for lies past the world's edge. */
     private static final long NO_MODULE = Long.MIN_VALUE;
+    /** How far from the chamber its window still works, as far as AE2UD lets any machine's. */
+    private static final double MAX_USE_DISTANCE_SQ = 64.0;
 
     private final TileAssemblerController controller;
     /** Each module by its position, with what the window was last told it holds. */
@@ -97,12 +100,17 @@ public final class ContainerAssembler extends AEBaseContainer {
 
     @Override
     public boolean canInteractWith(final EntityPlayer player) {
-        return super.canInteractWith(player) && this.controller.isAssembled();
+        // Any block of the chamber opens the window, so the reach is measured to the chamber and not to its controller
+        return this.isValidContainer() && this.controller.isAssembled()
+                && player.world == this.controller.getWorld()
+                && this.controller.getDistanceSqToChamber(player.posX, player.posY, player.posZ) <= MAX_USE_DISTANCE_SQ;
     }
 
     @Override
     public void detectAndSendChanges() {
-        if (Platform.isServer()) {
+        this.verifyPermissions(SecurityPermissions.BUILD, false);
+
+        if (Platform.isServer() && this.isValidContainer()) {
             this.updateNumbers();
             this.sendPatterns();
             this.sendWork();
@@ -166,7 +174,8 @@ public final class ContainerAssembler extends AEBaseContainer {
         boolean clear = modules.size() != this.trackers.size();
         if (!clear) {
             for (final TileAssemblerPatterns module : modules) {
-                if (!this.trackers.containsKey(module.getPos().toLong())) {
+                final Tracker known = this.trackers.get(module.getPos().toLong());
+                if (known == null || known.server != module.getPatterns()) {
                     clear = true;
                     break;
                 }
@@ -223,6 +232,10 @@ public final class ContainerAssembler extends AEBaseContainer {
     @Override
     public void doAction(final EntityPlayerMP player, final InventoryAction action, final int slot, final long id) {
         final Tracker tracker = this.trackers.get(id);
+        // Clicks sent together with the one that broke a module run before the window hears of it
+        if (!this.controller.isAssembled() || tracker != null && !this.isInChamber(tracker)) {
+            return;
+        }
 
         if (action == InventoryAction.PLACE_SINGLE) {
             // Shift-click in the player's inventory: slot is theirs, and the pattern goes into the named module
@@ -304,6 +317,15 @@ public final class ContainerAssembler extends AEBaseContainer {
                 break;
         }
         this.updateHeld(player);
+    }
+
+    private boolean isInChamber(final Tracker tracker) {
+        for (final TileAssemblerPatterns module : this.controller.getPatternModules()) {
+            if (module.getPatterns() == tracker.server) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

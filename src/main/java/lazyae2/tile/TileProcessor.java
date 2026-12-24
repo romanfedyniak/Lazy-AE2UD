@@ -493,7 +493,7 @@ public abstract class TileProcessor extends AEBaseInvTile
         for (int slot = 0; slot < inventory.getSlots(); slot++) {
             final ItemStack stack = inventory.getStackInSlot(slot);
             if (!stack.isEmpty()) {
-                drops.add(stack);
+                drops.add(stack.copy());
             }
         }
     }

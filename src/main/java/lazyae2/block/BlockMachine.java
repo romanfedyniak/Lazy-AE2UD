@@ -49,6 +49,7 @@ import appeng.core.sync.GuiBridge;
 import appeng.items.tools.quartz.ToolQuartzCuttingKnife;
 import appeng.tile.AEBaseInvTile;
 import appeng.util.Platform;
+import appeng.util.helpers.ItemHandlerUtil;
 
 /**
  * Every machine of this mod is one block with a subtype each, as the old mod had it: the subtype is the
@@ -249,6 +250,10 @@ public final class BlockMachine extends Block {
         if (tile instanceof AEBaseInvTile) {
             final NonNullList<ItemStack> drops = NonNullList.create();
             ((AEBaseInvTile) tile).getDrops(world, pos, drops);
+            // A window still open on the machine this tick must find nothing; a maintainer's rows are only ghosts
+            if (!(tile instanceof TileLevelMaintainer)) {
+                ItemHandlerUtil.clear(((AEBaseInvTile) tile).getInternalInventory());
+            }
             Dismantling.drop(world, pos, drops);
         }
         super.breakBlock(world, pos, state);

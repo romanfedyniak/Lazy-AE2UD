@@ -42,7 +42,10 @@ import lazyae2.tile.TileAssemblerController;
 import lazyae2.tile.TileAssemblerIoPort;
 import lazyae2.tile.TileAssemblerPart;
 import lazyae2.tile.TileAssemblerPatterns;
+import appeng.api.config.SecurityPermissions;
+import appeng.me.GridAccessException;
 import appeng.util.Platform;
+import appeng.util.helpers.ItemHandlerUtil;
 
 /**
  * Every block of the Mass Assembly Chamber, as one block with a subtype each - the old mod's metadata, so a
@@ -211,6 +214,9 @@ public final class BlockAssembler extends Block {
                 ? (TileAssemblerController) tile
                 : tile instanceof TileAssemblerPart ? ((TileAssemblerPart) tile).getController() : null;
 
+        if (controller != null && !mayBuild(controller, player)) {
+            return true;
+        }
         if (controller != null && controller.isAssembled() && !(tile == controller && player.isSneaking())) {
             final BlockPos at = controller.getPos();
             player.openGui(LazyAE2.instance, ModGuiHandler.ASSEMBLER, world, at.getX(), at.getY(), at.getZ());
@@ -221,6 +227,15 @@ public final class BlockAssembler extends Block {
             player.sendMessage(message("chat.threng.assembler.clickController", TextFormatting.GRAY));
         }
         return true;
+    }
+
+    /** Whether the network's security station lets the player build, which AE2UD asks for its own machines' windows. */
+    private static boolean mayBuild(final TileAssemblerController controller, final EntityPlayer player) {
+        try {
+            return controller.getProxy().getSecurity().hasPermission(player, SecurityPermissions.BUILD);
+        } catch (final GridAccessException ignored) {
+            return true; // on no network, so nobody guards it
+        }
     }
 
     @Override
@@ -238,6 +253,7 @@ public final class BlockAssembler extends Block {
             if (tile instanceof TileAssemblerPatterns) {
                 final NonNullList<ItemStack> drops = NonNullList.create();
                 ((TileAssemblerPatterns) tile).getDrops(world, pos, drops);
+                ItemHandlerUtil.clear(((TileAssemblerPatterns) tile).getPatterns());
                 Dismantling.drop(world, pos, drops);
             }
         }

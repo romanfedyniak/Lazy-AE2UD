@@ -133,6 +133,16 @@ public final class TileAssemblerController extends AENetworkTile
                 : null;
     }
 
+    /** The square of the distance to the nearest point of the chamber, or of this block while its walls are not known. */
+    public double getDistanceSqToChamber(final double x, final double y, final double z) {
+        final BlockPos from = this.min != null ? this.min : this.pos;
+        final BlockPos to = this.max != null ? this.max : this.pos;
+        final double dx = Math.max(0, Math.max(from.getX() - x, x - to.getX() - 1));
+        final double dy = Math.max(0, Math.max(from.getY() - y, y - to.getY() - 1));
+        final double dz = Math.max(0, Math.max(from.getZ() - z, z - to.getZ() - 1));
+        return dx * dx + dy * dy + dz * dz;
+    }
+
     public int getPatternModuleCount() {
         return this.patternModules.size();
     }

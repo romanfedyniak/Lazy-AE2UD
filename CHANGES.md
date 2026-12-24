@@ -15,6 +15,12 @@ All notable Lazy AE2 Unofficial Deconstructed changes are grouped by the version
 - **Nothing pulls items out of an ME Level Maintainer any more.** Its five rows only name what to keep, but a hopper, a
   pipe or a storage bus beside it could take the named item out as a real one, and a pipe putting items in lost
   them. The machine no longer shows an inventory to the blocks around it.
+- **The Mass Assembly Chamber's window stays open from any side of the chamber.** Its reach was measured to the
+  controller, so on a big chamber the window closed at once when opened from the far wall.
+- **The Mass Assembly Chamber asks the security station.** A player without the build permission no longer opens its
+  window, assembles it or takes it apart, as with every other machine on the network.
+- **A broken machine or pattern module leaves nothing behind for a window still open on it**, which could give its
+  patterns a second time.
 
 ## 1.0.4 - 2026-11-19
 
