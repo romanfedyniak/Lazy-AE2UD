@@ -10,7 +10,7 @@ All notable Lazy AE2 Unofficial Deconstructed changes are grouped by the version
   over.
 - Back up the world before installing or updating the mod.
 
-## Unreleased
+## 1.0.5 - 2026-12-24
 
 - **Nothing pulls items out of an ME Level Maintainer any more.** Its five rows only name what to keep, but a hopper, a
   pipe or a storage bus beside it could take the named item out as a real one, and a pipe putting items in lost
