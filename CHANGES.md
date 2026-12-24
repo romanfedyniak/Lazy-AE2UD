@@ -21,6 +21,23 @@ All notable Lazy AE2 Unofficial Deconstructed changes are grouped by the version
   window, assembles it or takes it apart, as with every other machine on the network.
 - **A broken machine or pattern module leaves nothing behind for a window still open on it**, which could give its
   patterns a second time.
+- **An ME Level Maintainer notices what changed while it was cut off.** Joined to its network again, it went on with the
+  stock it knew before, so a row could say "The network has enough" for ever while there was none left.
+- **A maintainer's row that cannot be filled waits its time.** Every delivery to another row of the same machine ended
+  the wait, and the unfillable row planned its craft anew every few ticks.
+- **A row that finds every crafting processor taken says so and keeps its plan**, where it used to turn red and plan
+  again. A processor kept for players only no longer counts as a free one.
+- **Naming another item on a maintainer's row calls off what the old item had ordered**, as clearing the row does.
+- **A maintainer's running order is not forgotten over a restart.** It was saved only if something else in the chunk
+  changed after it.
+- **A Mass Assembly Chamber or Preemptive Assembly Unit without power or a channel offers no patterns**, so nothing is
+  ordered from it that it could not make.
+- **Machines and the Preemptive Assembly Unit no longer load the chunk next door** when they stand on its border and
+  export.
+- **Opening the wireless Level Maintainer Terminal no longer generates a chunk at the edge of the world.**
+- **A machine carries on where it was when its chunk loads again**, instead of spending the power on the item anew.
+- **Fluix Aggregator recipes added by scripts that take the same item twice work again.** The machine shares one stack
+  out between its slots when a recipe needs it.
 
 ## 1.0.4 - 2026-11-19
 
