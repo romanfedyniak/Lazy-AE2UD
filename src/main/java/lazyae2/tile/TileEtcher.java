@@ -142,8 +142,10 @@ public final class TileEtcher extends TileProcessor {
             return false;
         }
         if (found != this.recipe) {
+            if (this.recipe != null) {
+                this.resetWork();
+            }
             this.recipe = found;
-            this.resetWork();
         }
         return found.fits(this.output.getStackInSlot(0));
     }

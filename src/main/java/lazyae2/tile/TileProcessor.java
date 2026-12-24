@@ -206,6 +206,10 @@ public abstract class TileProcessor extends AEBaseInvTile
         this.markWorkStateDirty();
     }
 
+    /**
+     * For a machine that goes over to another recipe. Not for the first one it finds: a machine just loaded has none
+     * yet, and the work it was saved with is that recipe's.
+     */
     protected void resetWork() {
         this.work = 0;
     }
