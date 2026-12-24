@@ -23,8 +23,8 @@ public final class SlotFilters {
     public static final IAEItemFilter EXTRACT_ONLY = new Directed(false);
     /**
      * Insert only, and a thing another slot already holds goes on top of it, never into an empty slot of its own:
-     * automation fills the first slot that takes a thing, and a recipe of one of each never matches two slots of the
-     * same thing, nor gets its last ingredient in once they are taken.
+     * automation fills the first slot that takes a thing, and a recipe does not get its last ingredient in once the
+     * same thing has taken two slots. The machine itself shares a stack out for a recipe that takes a thing twice.
      */
     public static final IAEItemFilter INSERT_BESIDE_ITS_KIND = new BesideItsKind();
 
@@ -35,6 +35,9 @@ public final class SlotFilters {
 
         @Override
         public boolean allowInsert(final IItemHandler inv, final int slot, final ItemStack stack) {
+            if (!inv.getStackInSlot(slot).isEmpty()) {
+                return true;
+            }
             for (int other = 0; other < inv.getSlots(); other++) {
                 if (other != slot && ItemHandlerHelper.canItemStacksStack(inv.getStackInSlot(other), stack)) {
                     return false;

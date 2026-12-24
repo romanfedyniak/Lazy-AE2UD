@@ -135,8 +135,11 @@ public final class TileAggregator extends TileProcessor {
 
     @Override
     protected boolean recomputeCanWork() {
-        this.joinSplitStacks();
-        final AggregatorRecipe found = LazyRecipes.findAggregator(this.slots());
+        AggregatorRecipe found = LazyRecipes.findAggregator(this.slots());
+        if (found == null) {
+            this.joinSplitStacks();
+            found = this.arrange();
+        }
         if (found == null) {
             this.recipe = null;
             return false;
@@ -148,6 +151,28 @@ public final class TileAggregator extends TileProcessor {
             this.recipe = found;
         }
         return found.fits(this.output.getStackInSlot(0));
+    }
+
+    /**
+     * The recipe the slots hold with every thing in one slot, sharing a stack out when the recipe takes it twice.
+     */
+    @Nullable
+    private AggregatorRecipe arrange() {
+        final List<ItemStack> slots = this.slots();
+        final AggregatorRecipe found = LazyRecipes.findAggregator(slots);
+        if (found != null) {
+            return found;
+        }
+        for (final AggregatorRecipe recipe : LazyRecipes.aggregator()) {
+            final List<ItemStack> spread = recipe.spread(slots);
+            if (spread != null) {
+                for (int slot = 0; slot < TriItemRecipe.SLOTS; slot++) {
+                    this.input.setStackInSlot(slot, spread.get(slot));
+                }
+                return recipe;
+            }
+        }
+        return null;
     }
 
     /**

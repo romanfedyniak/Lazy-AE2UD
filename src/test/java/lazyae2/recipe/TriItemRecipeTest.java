@@ -8,6 +8,8 @@ package lazyae2.recipe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -79,6 +81,35 @@ final class TriItemRecipeTest {
         final TriItemRecipe recipe = recipe(Items.COAL, Items.COAL);
         assertFalse(recipe.matches(slots(stack(Items.COAL))));
         assertTrue(recipe.matches(slots(stack(Items.COAL), stack(Items.COAL))));
+    }
+
+    @Test
+    void sharesAStackOutForARecipeThatTakesItTwice() {
+        final TriItemRecipe recipe = recipe(Items.COAL, Items.COAL, Items.REDSTONE);
+        final List<ItemStack> spread = recipe.spread(slots(new ItemStack(Items.COAL, 5), stack(Items.REDSTONE)));
+
+        assertNotNull(spread);
+        assertTrue(recipe.matches(spread));
+        assertEquals(Items.REDSTONE, spread.get(1).getItem());
+        assertEquals(5, spread.get(0).getCount() + spread.get(2).getCount());
+    }
+
+    @Test
+    void sharesAStackOutThreeWays() {
+        final TriItemRecipe recipe = recipe(Items.COAL, Items.COAL, Items.COAL);
+        final List<ItemStack> spread = recipe.spread(slots(ItemStack.EMPTY, new ItemStack(Items.COAL, 8)));
+
+        assertNotNull(spread);
+        assertTrue(recipe.matches(spread));
+        assertEquals(8, spread.get(0).getCount() + spread.get(1).getCount() + spread.get(2).getCount());
+    }
+
+    @Test
+    void doesNotShareOutWhatNoArrangementMatches() {
+        final TriItemRecipe recipe = recipe(Items.COAL, Items.COAL);
+        assertNull(recipe.spread(slots(stack(Items.COAL))));
+        assertNull(recipe.spread(slots(new ItemStack(Items.COAL, 2), stack(Items.REDSTONE))));
+        assertNull(recipe(Items.COAL, Items.REDSTONE).spread(slots(new ItemStack(Items.COAL, 2))));
     }
 
     @Test
