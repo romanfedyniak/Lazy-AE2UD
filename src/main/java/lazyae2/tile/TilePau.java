@@ -33,6 +33,7 @@ import net.minecraftforge.fml.common.network.ByteBufUtils;
 import lazyae2.block.BlockMachine;
 import lazyae2.core.LazyAE2Config;
 import lazyae2.util.IoMode;
+import lazyae2.util.NodeState;
 import lazyae2.util.RelativeSide;
 import lazyae2.util.SideConfig;
 import appeng.api.config.Actionable;
@@ -209,6 +210,9 @@ public final class TilePau extends AENetworkInvTile
 
     @Override
     public void provideCrafting(final ICraftingProviderHelper helper) {
+        if (!NodeState.isPoweredWithChannel(this.getProxy())) {
+            return;
+        }
         final int usable = Math.min(this.getUsablePatternSlots(), PATTERN_SLOTS);
         for (int slot = 0; slot < usable; slot++) {
             final ItemStack stack = this.patterns.getStackInSlot(slot);
@@ -542,11 +546,13 @@ public final class TilePau extends AENetworkInvTile
     @MENetworkEventSubscribe
     public void onPowerStatusChange(final MENetworkPowerStatusChange event) {
         this.updateActive();
+        this.postPatternChange();
     }
 
     @MENetworkEventSubscribe
     public void onChannelsChanged(final MENetworkChannelsChanged event) {
         this.updateActive();
+        this.postPatternChange();
     }
 
     /**

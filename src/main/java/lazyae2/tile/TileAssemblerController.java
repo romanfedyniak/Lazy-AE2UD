@@ -36,6 +36,7 @@ import net.minecraftforge.items.wrapper.EmptyHandler;
 
 import lazyae2.block.BlockAssembler;
 import lazyae2.core.LazyAE2Config;
+import lazyae2.util.NodeState;
 import appeng.api.config.Actionable;
 import appeng.api.config.PowerMultiplier;
 import appeng.api.implementations.ICraftingPatternItem;
@@ -354,12 +355,12 @@ public final class TileAssemblerController extends AENetworkTile
 
     /**
      * Every crafting pattern in the chamber's modules, each once: two modules filled before the chamber was
-     * assembled can hold the same one.
+     * assembled can hold the same one. None while the chamber could not take the work.
      */
     @Override
     public void provideCrafting(final ICraftingProviderHelper helper) {
         final IItemHandler patterns = this.getAllPatterns();
-        if (patterns == null) {
+        if (patterns == null || !NodeState.isPoweredWithChannel(this.getProxy())) {
             return;
         }
         final Set<AEItemKey> offered = new HashSet<>();
