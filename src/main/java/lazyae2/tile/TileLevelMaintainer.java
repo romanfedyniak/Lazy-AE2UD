@@ -316,6 +316,10 @@ public final class TileLevelMaintainer extends AENetworkInvTile
                 switch (this.crafter.request(row, what, order, free, this.world, grid, crafting, this.source)) {
                     case WORKING:
                         worked = true;
+                        if (this.crafter.isRunning(row)) {
+                            // The new job's link is saved with the machine: lost, the job would have no owner
+                            this.saveChanges();
+                        }
                         break;
                     case REFUSED:
                         this.retryAt[row] = now + LazyAE2Config.instance().getLevelMaintainerRetryTicks();
