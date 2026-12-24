@@ -306,14 +306,15 @@ public final class TileLevelMaintainer extends AENetworkInvTile
                 final long order = this.known[row] < this.targets[row] ? this.batches[row] : 0;
 
                 // Nothing on the network makes this, so a plan could only come back a simulation; and a
-                // plan worked out while every processor is busy is a plan thrown away at the door
+                // plan worked out while every processor is busy is out of date by the time one is free
                 final boolean craftable = order > 0 && crafting.isCraftable(what);
                 if (craftable && cpuFree == null) {
-                    cpuFree = anyFreeCpu(crafting);
+                    cpuFree = this.anyFreeCpu(crafting);
                 }
                 final boolean free = craftable && cpuFree;
 
-                switch (this.crafter.request(row, what, order, free, this.world, grid, crafting, this.source)) {
+                switch (this.crafter.request(row, what, order, craftable, free, this.world, grid, crafting,
+                        this.source)) {
                     case WORKING:
                         worked = true;
                         if (this.crafter.isRunning(row)) {
@@ -354,16 +355,17 @@ public final class TileLevelMaintainer extends AENetworkInvTile
         if (!craftable) {
             return RowState.NO_RECIPE;
         }
-        if (!free) {
+        if (!free || this.crafter.isWaiting(row)) {
             return RowState.WAITING;
         }
         // Short of it, the network can make it, a processor was free - and still nothing was started
         return RowState.REFUSED;
     }
 
-    private static boolean anyFreeCpu(final ICraftingGrid crafting) {
+    /** Whether a processor is idle that takes a machine's orders: some are kept for players only. */
+    private boolean anyFreeCpu(final ICraftingGrid crafting) {
         for (final ICraftingCPU cpu : crafting.getCpus()) {
-            if (!cpu.isBusy()) {
+            if (!cpu.isBusy() && cpu.getSelectionMode().accepts(this.source)) {
                 return true;
             }
         }
@@ -421,6 +423,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
         this.watcher = newWatcher;
         // Another network, or this one after a while cut off: nothing told what its stock became meanwhile
         Arrays.fill(this.known, UNKNOWN);
+        this.crafter.dropPlans();
         this.resetWatcher();
     }
 

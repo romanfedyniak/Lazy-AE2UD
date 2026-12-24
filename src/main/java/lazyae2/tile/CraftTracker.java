@@ -23,6 +23,7 @@ import appeng.api.networking.crafting.ICraftingJob;
 import appeng.api.networking.crafting.ICraftingLink;
 import appeng.api.networking.crafting.ICraftingRequester;
 import appeng.api.networking.crafting.ICraftingSubmitResult;
+import appeng.api.networking.crafting.UnsuitableCpus;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
@@ -53,6 +54,10 @@ final class CraftTracker {
     private final int rows;
 
     private final Future<ICraftingJob>[] plans;
+    /** How much each plan makes. */
+    private final long[] planned;
+    /** A finished plan that found no processor and is kept until one is free. */
+    private final boolean[] waiting;
     private final ICraftingLink[] links;
 
     @SuppressWarnings("unchecked")
@@ -60,6 +65,8 @@ final class CraftTracker {
         this.owner = owner;
         this.rows = rows;
         this.plans = new Future[rows];
+        this.planned = new long[rows];
+        this.waiting = new boolean[rows];
         this.links = new ICraftingLink[rows];
     }
 
@@ -68,21 +75,28 @@ final class CraftTracker {
      * it. Called every time the row is looked at, however much is missing, because a plan already being
      * worked out still has to be picked up.
      *
-     * @param amount what the row is short of, which is only read when a new plan is started
-     * @param mayPlan whether a new plan is worth starting at all, which the machine decides
+     * @param amount what the row is short of, which is not read while a plan is being worked out
+     * @param craftable whether the row is short of anything at all, and the network can make it
+     * @param free whether a processor is free to take the job
      */
-    Step request(final int row, final AEKey what, final long amount, final boolean mayPlan, final World world,
-            final IGrid grid, final ICraftingGrid crafting, final IActionSource source) {
+    Step request(final int row, final AEKey what, final long amount, final boolean craftable, final boolean free,
+            final World world, final IGrid grid, final ICraftingGrid crafting, final IActionSource source) {
         if (this.links[row] != null) {
             return Step.NOTHING;
         }
 
+        if (this.waiting[row] && (!craftable || amount != this.planned[row])) {
+            // Nobody needs it any more, or not that much of it
+            this.dropPlan(row);
+        }
+
         final Future<ICraftingJob> plan = this.plans[row];
         if (plan == null) {
-            if (amount <= 0 || !mayPlan) {
+            if (!craftable || !free) {
                 return Step.NOTHING;
             }
             this.plans[row] = crafting.beginCraftingJob(world, grid, source, new GenericStack(what, amount), null);
+            this.planned[row] = amount;
             return Step.WORKING;
         }
 
@@ -90,8 +104,12 @@ final class CraftTracker {
             // The answer is what the row is waiting for, so the machine keeps looking often until it comes
             return Step.WORKING;
         }
+        if (this.waiting[row] && !free) {
+            return Step.NOTHING;
+        }
 
         this.plans[row] = null;
+        this.waiting[row] = false;
         try {
             final ICraftingJob job = plan.get();
             // A simulation is the network saying it cannot actually make this, and submitting one would
@@ -102,7 +120,13 @@ final class CraftTracker {
             final ICraftingSubmitResult answer = crafting.submitJob(job, this.owner, null, false, source);
             final ICraftingLink link = answer.link();
             if (link == null) {
-                return isPassing(answer.errorCode()) ? Step.NOTHING : Step.REFUSED;
+                if (!isPassing(answer)) {
+                    return Step.REFUSED;
+                }
+                // The plan is still good, all it lacks is a processor
+                this.plans[row] = plan;
+                this.waiting[row] = true;
+                return Step.NOTHING;
             }
             this.links[row] = link;
             return Step.WORKING;
@@ -116,10 +140,15 @@ final class CraftTracker {
 
     /**
      * Whether a job was turned away by something that passes on its own. A processor that is merely busy
-     * frees up without anyone doing anything, and the row is held back from planning while none is free
-     * anyway - but a job no processor is big enough for will be turned away just as surely next tick.
+     * frees up without anyone doing anything, but a job no processor is big enough for will be turned away
+     * just as surely next tick.
      */
-    private static boolean isPassing(final CraftingSubmitErrorCode error) {
+    private static boolean isPassing(final ICraftingSubmitResult answer) {
+        final CraftingSubmitErrorCode error = answer.errorCode();
+        if (error == CraftingSubmitErrorCode.NO_SUITABLE_CPU_FOUND && answer.errorDetail() instanceof UnsuitableCpus) {
+            final UnsuitableCpus cpus = (UnsuitableCpus) answer.errorDetail();
+            return cpus.busy() > 0 || cpus.offline() > 0;
+        }
         return error == CraftingSubmitErrorCode.NO_CPU_FOUND || error == CraftingSubmitErrorCode.CPU_BUSY
                 || error == CraftingSubmitErrorCode.CPU_OFFLINE;
     }
@@ -131,7 +160,12 @@ final class CraftTracker {
 
     /** Whether a plan for that row is still being worked out. */
     boolean isPlanning(final int row) {
-        return this.plans[row] != null;
+        return this.plans[row] != null && !this.waiting[row];
+    }
+
+    /** Whether a plan for that row is ready and only waits for a processor. */
+    boolean isWaiting(final int row) {
+        return this.waiting[row];
     }
 
     /**
@@ -161,14 +195,26 @@ final class CraftTracker {
      * running is cancelled.
      */
     void clear(final int row) {
-        if (this.plans[row] != null) {
-            this.plans[row].cancel(true);
-            this.plans[row] = null;
-        }
+        this.dropPlan(row);
         if (this.links[row] != null) {
             this.links[row].cancel();
             this.links[row] = null;
         }
+    }
+
+    /** Every plan is thrown away and every job kept: a plan is made of what one network has and can make. */
+    void dropPlans() {
+        for (int row = 0; row < this.rows; row++) {
+            this.dropPlan(row);
+        }
+    }
+
+    private void dropPlan(final int row) {
+        if (this.plans[row] != null) {
+            this.plans[row].cancel(true);
+            this.plans[row] = null;
+        }
+        this.waiting[row] = false;
     }
 
     ImmutableSet<ICraftingLink> getRequestedJobs() {
