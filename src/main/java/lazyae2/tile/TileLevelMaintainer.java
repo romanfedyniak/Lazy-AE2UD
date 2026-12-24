@@ -364,6 +364,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
      */
     public void retryNow() {
         Arrays.fill(this.retryIn, 0);
+        Arrays.fill(this.known, UNKNOWN);
         this.wake();
     }
 
@@ -405,6 +406,8 @@ public final class TileLevelMaintainer extends AENetworkInvTile
     @Override
     public void updateWatcher(final IStackWatcher newWatcher) {
         this.watcher = newWatcher;
+        // Another network, or this one after a while cut off: nothing told what its stock became meanwhile
+        Arrays.fill(this.known, UNKNOWN);
         this.resetWatcher();
     }
 
