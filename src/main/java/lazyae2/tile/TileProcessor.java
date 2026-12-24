@@ -21,6 +21,8 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ITickable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.items.CapabilityItemHandler;
@@ -42,6 +44,7 @@ import appeng.tile.AEBaseInvTile;
 import appeng.util.InventoryAdaptor;
 import appeng.util.ConfigManager;
 import appeng.util.IConfigManagerHost;
+import appeng.util.helpers.ItemHandlerUtil;
 
 /**
  * A machine that turns a recipe into an item on power of its own. It is no part of an ME network: energy
@@ -254,6 +257,9 @@ public abstract class TileProcessor extends AEBaseInvTile
      */
     private void exportOutput() {
         final IItemHandlerModifiable output = this.getOutputInventory();
+        if (ItemHandlerUtil.isEmpty(output)) {
+            return;
+        }
         boolean moved = false;
 
         for (final RelativeSide side : RelativeSide.all()) {
@@ -261,7 +267,7 @@ public abstract class TileProcessor extends AEBaseInvTile
                 continue;
             }
             final EnumFacing direction = side.getDirection(this.front);
-            final TileEntity neighbour = this.world.getTileEntity(this.pos.offset(direction));
+            final TileEntity neighbour = loadedNeighbour(this.world, this.pos.offset(direction));
             final InventoryAdaptor target = neighbour == null ? null
                     : InventoryAdaptor.getAdaptor(neighbour, direction.getOpposite());
             if (target == null) {
@@ -294,6 +300,14 @@ public abstract class TileProcessor extends AEBaseInvTile
         }
     }
 
+    /**
+     * What stands there, or null while its chunk is not loaded: a machine on a chunk border would otherwise load
+     * the chunk next door, or have it generated.
+     */
+    @Nullable
+    static TileEntity loadedNeighbour(final World world, final BlockPos at) {
+        return world.isBlockLoaded(at) ? world.getTileEntity(at) : null;
+    }
 
     @Override
     public String getCustomInventoryName() {

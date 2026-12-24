@@ -434,7 +434,7 @@ public final class TilePau extends AENetworkInvTile
                 continue;
             }
             final EnumFacing direction = side.getDirection(this.front);
-            final TileEntity neighbour = this.world.getTileEntity(this.pos.offset(direction));
+            final TileEntity neighbour = TileProcessor.loadedNeighbour(this.world, this.pos.offset(direction));
             final InventoryAdaptor target = neighbour == null ? null
                     : InventoryAdaptor.getAdaptor(neighbour, direction.getOpposite());
             if (target == null) {
@@ -512,7 +512,7 @@ public final class TilePau extends AENetworkInvTile
                 continue;
             }
             final EnumFacing direction = side.getDirection(this.front);
-            final TileEntity neighbour = this.world.getTileEntity(this.pos.offset(direction));
+            final TileEntity neighbour = TileProcessor.loadedNeighbour(this.world, this.pos.offset(direction));
             final InventoryAdaptor target = neighbour == null ? null
                     : InventoryAdaptor.getAdaptor(neighbour, direction.getOpposite());
             if (target != null) {
