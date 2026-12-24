@@ -94,8 +94,8 @@ public final class TileLevelMaintainer extends AENetworkInvTile
     private final long[] known = new long[ROWS];
     /** A row switched off keeps what it says and orders nothing. */
     private final boolean[] enabled = new boolean[ROWS];
-    /** Ticks a row still waits before planning again, after the network turned its last plan down. */
-    private final int[] retryIn = new int[ROWS];
+    /** World time before which a row plans nothing, after the network turned its last plan down. */
+    private final long[] retryAt = new long[ROWS];
     /** What each row is doing, for the windows that show it. Worked out here, never saved. */
     private final RowState[] states = new RowState[ROWS];
 
@@ -153,7 +153,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
             return;
         }
         this.enabled[row] = on;
-        this.retryIn[row] = 0;
+        this.retryAt[row] = 0;
         if (!on) {
             this.crafter.clear(row);
         }
@@ -173,7 +173,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
             return;
         }
         this.targets[row] = target;
-        this.retryIn[row] = 0;
+        this.retryAt[row] = 0;
         this.saveChanges();
         this.wake();
     }
@@ -186,7 +186,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
             return;
         }
         this.batches[row] = batch;
-        this.retryIn[row] = 0;
+        this.retryAt[row] = 0;
         this.saveChanges();
         this.wake();
     }
@@ -236,7 +236,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
             this.targets[slot] = 1;
         }
         this.known[slot] = UNKNOWN;
-        this.retryIn[slot] = 0;
+        this.retryAt[slot] = 0;
         this.resetWatcher();
         this.saveChanges();
         this.wake();
@@ -271,6 +271,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
             // Asked for at most once a pass, and only by a row that actually wants to plan: the answer
             // costs a walk of the network's processors
             Boolean cpuFree = null;
+            final long now = this.world.getTotalWorldTime();
 
             for (int row = 0; row < ROWS; row++) {
                 final AEKey what = this.keyOf(row);
@@ -284,9 +285,10 @@ public final class TileLevelMaintainer extends AENetworkInvTile
                     worked = true;
                 }
 
-                if (this.retryIn[row] > 0) {
-                    // A row waiting out a refusal keeps saying what it was refused for
-                    this.retryIn[row] -= ticksSinceLastCall;
+                // By the world's clock, not by ticksSinceLastCall: every wake counts as the longest sleep there, so
+                // one row's deliveries would end the wait of all the others. A waiting row keeps saying what it
+                // was refused for.
+                if (now < this.retryAt[row]) {
                     continue;
                 }
 
@@ -309,7 +311,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
                         worked = true;
                         break;
                     case REFUSED:
-                        this.retryIn[row] = LazyAE2Config.instance().getLevelMaintainerRetryTicks();
+                        this.retryAt[row] = now + LazyAE2Config.instance().getLevelMaintainerRetryTicks();
                         break;
                     default:
                         break;
@@ -363,7 +365,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
      * on before it went to sleep.
      */
     public void retryNow() {
-        Arrays.fill(this.retryIn, 0);
+        Arrays.fill(this.retryAt, 0);
         Arrays.fill(this.known, UNKNOWN);
         this.wake();
     }
@@ -429,7 +431,7 @@ public final class TileLevelMaintainer extends AENetworkInvTile
         for (int row = 0; row < ROWS; row++) {
             if (what.equals(this.keyOf(row))) {
                 this.known[row] = amount;
-                this.retryIn[row] = 0;
+                this.retryAt[row] = 0;
                 if (amount < this.targets[row]) {
                     this.wake();
                 }
