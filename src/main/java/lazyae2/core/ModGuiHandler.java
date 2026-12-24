@@ -75,6 +75,13 @@ public final class ModGuiHandler implements IGuiHandler {
     @Override
     public Object getServerGuiElement(final int id, final EntityPlayer player, final World world, final int x, final int y,
             final int z) {
+        if (id == WIRELESS_TERMINAL) {
+            // Ahead of the tile: these are no position, and looking a block up there would generate its chunk
+            final WirelessTerminalGuiObject carried = carriedTerminal(player, x, y == 1);
+            return carried == null ? null
+                    : withContext(new ContainerWirelessLevelMaintainerTerminal(player.inventory, carried),
+                            world, x, y, z);
+        }
         final TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (BlockMachine.Type.of(id) == BlockMachine.Type.AGGREGATOR && tile instanceof TileAggregator) {
             return withContext(new ContainerAggregator(player.inventory, (TileAggregator) tile), world, x, y, z);
@@ -104,12 +111,6 @@ public final class ModGuiHandler implements IGuiHandler {
                     : withContext(new ContainerLevelMaintainerTerminal(player.inventory, terminal), world, x, y, z,
                             sideOf(id));
         }
-        if (id == WIRELESS_TERMINAL) {
-            final WirelessTerminalGuiObject carried = carriedTerminal(player, x, y == 1);
-            return carried == null ? null
-                    : withContext(new ContainerWirelessLevelMaintainerTerminal(player.inventory, carried),
-                            world, x, y, z);
-        }
         return null;
     }
 
@@ -117,6 +118,13 @@ public final class ModGuiHandler implements IGuiHandler {
     @Override
     public Object getClientGuiElement(final int id, final EntityPlayer player, final World world, final int x, final int y,
             final int z) {
+        if (id == WIRELESS_TERMINAL) {
+            final WirelessTerminalGuiObject carried = carriedTerminal(player, x, y == 1);
+            return carried == null ? null
+                    : new GuiWirelessLevelMaintainerTerminal(withContext(
+                            new ContainerWirelessLevelMaintainerTerminal(player.inventory, carried),
+                            world, x, y, z));
+        }
         final TileEntity tile = world.getTileEntity(new BlockPos(x, y, z));
         if (BlockMachine.Type.of(id) == BlockMachine.Type.AGGREGATOR && tile instanceof TileAggregator) {
             return new GuiAggregator(
@@ -151,13 +159,6 @@ public final class ModGuiHandler implements IGuiHandler {
                     : new GuiLevelMaintainerTerminal(withContext(
                             new ContainerLevelMaintainerTerminal(player.inventory, terminal), world, x, y, z,
                             sideOf(id)), terminal);
-        }
-        if (id == WIRELESS_TERMINAL) {
-            final WirelessTerminalGuiObject carried = carriedTerminal(player, x, y == 1);
-            return carried == null ? null
-                    : new GuiWirelessLevelMaintainerTerminal(withContext(
-                            new ContainerWirelessLevelMaintainerTerminal(player.inventory, carried),
-                            world, x, y, z));
         }
         return null;
     }
