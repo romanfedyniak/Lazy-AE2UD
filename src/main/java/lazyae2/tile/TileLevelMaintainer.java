@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -89,6 +90,8 @@ public final class TileLevelMaintainer extends AENetworkInvTile
     private static final long UNKNOWN = -1;
 
     private final AppEngInternalInventory requests = new AppEngInternalInventory(this, ROWS, 1);
+    /** What each row named when it was last changed, which tells a row that names something else now. */
+    private final AEKey[] named = new AEKey[ROWS];
     private final long[] targets = new long[ROWS];
     private final long[] batches = new long[ROWS];
     private final long[] known = new long[ROWS];
@@ -229,9 +232,13 @@ public final class TileLevelMaintainer extends AENetworkInvTile
     @Override
     public void onChangeInventory(final IItemHandler inv, final int slot, final InvOperation operation,
             final ItemStack removed, final ItemStack added) {
-        if (this.requests.getStackInSlot(slot).isEmpty()) {
-            this.targets[slot] = 0;
+        final AEKey now = this.keyOf(slot);
+        if (!Objects.equals(now, this.named[slot])) {
+            this.named[slot] = now;
             this.crafter.clear(slot);
+        }
+        if (now == null) {
+            this.targets[slot] = 0;
         } else if (this.targets[slot] <= 0) {
             this.targets[slot] = 1;
         }
@@ -591,6 +598,9 @@ public final class TileLevelMaintainer extends AENetworkInvTile
         }
         this.customName = data.hasKey("customName") ? data.getString("customName") : null;
         Arrays.fill(this.known, UNKNOWN);
+        for (int row = 0; row < ROWS; row++) {
+            this.named[row] = this.keyOf(row);
+        }
     }
 
     @Override
